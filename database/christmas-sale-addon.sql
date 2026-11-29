@@ -25,7 +25,7 @@ create table if not exists public.christmas_sale_items (
   description text not null default '',
   price bigint not null check (price > 0),
   stock integer not null default 0 check (stock >= 0),
-  custom_sale_price bigint check (custom_sale_price is null or custom_sale_price > 0),
+  custom_sale_price bigint check (custom_sale_price is null or (custom_sale_price > 0 and custom_sale_price < price)),
   discount_percent numeric(5,2) check (discount_percent is null or discount_percent between 1 and 90),
   sizes text[] not null default '{}',
   media jsonb not null default '[]'::jsonb,
@@ -40,7 +40,7 @@ create table if not exists public.christmas_sale_items (
 );
 
 create index if not exists christmas_sale_items_sale_active_idx on public.christmas_sale_items(sale_id, active);
-create index if not exists christmas_sale_items_product_idx on public.christmas_sale_items(product_id);
+create index if not exists christmas_sale_items_product_idx on public.christmas_sale_items(product_id);\ncreate unique index if not exists christmas_sale_items_unique_product_per_sale_idx on public.christmas_sale_items(sale_id,product_id) where product_id is not null;
 
 alter table public.christmas_sales enable row level security;
 alter table public.christmas_sale_items enable row level security;
