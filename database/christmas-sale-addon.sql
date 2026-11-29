@@ -137,7 +137,7 @@ begin
     end if;
     sale_pct:=0;
     if coalesce(item->>'christmas_sale','false')='true' then
-      select i.*,s.id into sale_row,sale_id
+      select i,s.id into sale_row,sale_id
         from public.christmas_sale_items i
         join public.christmas_sales s on s.id=i.sale_id
        where i.product_id=prod.id and i.is_custom=false and i.active=true
