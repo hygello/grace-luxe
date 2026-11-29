@@ -49,7 +49,7 @@ alter table public.christmas_sale_items enable row level security;
 drop policy if exists "Public reads live Christmas sale" on public.christmas_sales;
 create policy "Public reads live Christmas sale" on public.christmas_sales
 for select to anon, authenticated
-using (enabled = true and starts_at is not null and ends_at is not null and now() between starts_at and ends_at);
+using (enabled = true and starts_at is not null and ends_at is not null and ends_at > now());
 
 drop policy if exists "Admins manage Christmas sale" on public.christmas_sales;
 create policy "Admins manage Christmas sale" on public.christmas_sales
