@@ -18,7 +18,7 @@ create table if not exists public.christmas_sales (
 create table if not exists public.christmas_sale_items (
   id uuid primary key default gen_random_uuid(),
   sale_id uuid not null references public.christmas_sales(id) on delete cascade,
-  product_id uuid references public.products(id) on delete set null,
+  product_id uuid references public.products(id) on delete cascade,
   is_custom boolean not null default false,
   name text not null,
   category text not null default 'Christmas Sale',
@@ -107,7 +107,7 @@ begin
      where i.id=(item->>'id')::uuid and i.is_custom=true and i.active=true
        and s.enabled=true and s.starts_at is not null and s.ends_at is not null
        and now() between s.starts_at and s.ends_at
-     for update of i;
+     for update of i,s;
     if not found then raise exception 'This Christmas sale item is no longer available.'; end if;
     if qty>sale_row.stock then raise exception 'Not enough stock for %.',sale_row.name; end if;
     if cardinality(sale_row.sizes)>0 and not (sz=any(sale_row.sizes)) then raise exception 'The selected size for % is unavailable.',sale_row.name; end if;
