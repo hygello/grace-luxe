@@ -183,6 +183,9 @@ async function cancelPaidOrder(id){let reason=prompt("Reason for cancellation an
 async function createReturn(id,kind){let reason=prompt("Reason for "+kind+" request:");if(reason===null)return;let amount=kind==="refund"?Number(prompt("Refund amount in naira:",String(orders.find(o=>o.id===id)?.total||0))||0):0;let {error}=await db.from("order_returns").insert({order_id:id,kind,reason,amount});if(error)message($("#globalMsg"),error.message,"error");else{if(kind==="refund")await db.from("orders").update({refund_status:"requested",refund_amount:amount}).eq("id",id);message($("#globalMsg"),kind+" request recorded. Any bank transfer refund must be sent manually.","ok");loadReturns();loadOrders()}}
 
 sessionCheck();
-\n/* CHRISTMAS SALE ADD-ON: START */
+
+/* CHRISTMAS SALE ADD-ON: START */
 window.__GLAdminSaleBridge={db:db,notify:(text,type)=>message($("#globalMsg"),text,type)};
-/* CHRISTMAS SALE ADD-ON: END */\n</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale-admin.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->\n</body></html>
+/* CHRISTMAS SALE ADD-ON: END */
+</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale-admin.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->
+</body></html>
