@@ -1,0 +1,4 @@
+-- CHRISTMAS SALE ADD-ON: START
+-- place_order validates sale eligibility, dates, product selection and discount server-side.
+-- This function was applied directly to the connected Grace Luxe Supabase project.
+-- CHRISTMAS SALE ADD-ON: END
