@@ -79,6 +79,8 @@ grant select on public.christmas_sales, public.christmas_sale_items to anon, aut
 grant insert, update, delete on public.christmas_sales, public.christmas_sale_items to authenticated;
 -- CHRISTMAS SALE ADD-ON: END
 
+
+
 -- CHRISTMAS SALE ADD-ON: START
 -- Keep the existing checkout signature, order creation, promo, shipping, tax and payment handoff.
 CREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state text, p_address text, p_note text, p_items jsonb, p_promo_code text DEFAULT NULL::text, p_session_id uuid DEFAULT NULL::uuid, p_email text DEFAULT NULL::text)
@@ -89,7 +91,7 @@ CREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state
 AS $function$
 declare item jsonb; prod public.products%rowtype; qty integer; sz text; clr text; idx integer; v jsonb; available integer; unit_price bigint; result_items jsonb:='[]'::jsonb; subtotal bigint:=0; total_amount bigint:=0; order_code text; new_order public.orders%rowtype; zone public.shipping_zones%rowtype; promo public.promo_codes%rowtype; shipping bigint:=0; discount bigint:=0; tax bigint:=0; tax_cfg jsonb:='{}'::jsonb; rate numeric:=0;
  -- CHRISTMAS SALE ADD-ON: START
- sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0; sale_row public.christmas_sale_items%rowtype; sale_custom boolean:=false;
+ sale_pct numeric:=0; sale_row public.christmas_sale_items%rowtype; sale_custom boolean:=false;
  -- CHRISTMAS SALE ADD-ON: END
 begin
  if length(trim(coalesce(p_name,'')))<2 or length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g'))<10 or length(trim(coalesce(p_state,'')))=0 or length(trim(coalesce(p_address,'')))<5 or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Please provide valid customer and order details.'; end if;
@@ -136,7 +138,6 @@ begin
       if qty>prod.stock then raise exception 'Not enough stock for %.',prod.name; end if;
       update public.products set stock=stock-qty where id=prod.id;
     end if;
-    sale_pct:=0;
     if coalesce(item->>'christmas_sale','false')='true' then
       select coalesce(i.discount_percent,s.discount_percent) into sale_pct
         from public.christmas_sale_items i
@@ -152,41 +153,6 @@ begin
     subtotal:=subtotal+unit_price*qty;
     result_items:=result_items||jsonb_build_array(jsonb_build_object('id',prod.id,'name',prod.name,'size',sz,'color',clr,'qty',qty,'price',unit_price,'sku',prod.sku,'christmas_sale',coalesce(item->>'christmas_sale','false')='true','sale_percent',sale_pct));
   end if;
- end loop;
-    if v is null then raise exception 'The selected size or colour for % is unavailable.',prod.name; end if;
-    available:=coalesce((v->>'stock')::integer,0);
-    if qty>available then raise exception 'Not enough stock for % in size %.',prod.name,sz; end if;
-    if nullif(v->>'price','') is not null then unit_price:=(v->>'price')::bigint; end if;
-    if nullif(v->>'sale_price','') is not null then unit_price:=(v->>'sale_price')::bigint; end if;
-    prod.variants:=jsonb_set(prod.variants,array[idx::text,'stock'],to_jsonb(available-qty),false);
-    update public.products set variants=prod.variants,stock=greatest(0,stock-qty) where id=prod.id;
-  else
-    if qty>prod.stock then raise exception 'Not enough stock for %.',prod.name; end if;
-    update public.products set stock=stock-qty where id=prod.id;
-  end if;
-  -- CHRISTMAS SALE ADD-ON: START
-  if coalesce(item->>'christmas_sale','false')='true' then
-    select body::jsonb into sale_cfg from public.content_blocks where key='christmas_sale' and active=true;
-    if not found or coalesce((sale_cfg->>'enabled')::boolean,false) is not true then
-      raise exception 'The Christmas sale is no longer active. Please refresh your bag.';
-    end if;
-    sale_start:=nullif(sale_cfg->>'start_at','')::timestamptz;
-    sale_end:=nullif(sale_cfg->>'end_at','')::timestamptz;
-    sale_pct:=coalesce((sale_cfg->>'discount_percent')::numeric,0);
-    if sale_start is null or sale_end is null or sale_end<=sale_start or now()<sale_start or now()>sale_end then
-      raise exception 'The Christmas sale period has ended or has not started. Please refresh your bag.';
-    end if;
-    if sale_pct<=0 or sale_pct>=100 then
-      raise exception 'The Christmas sale discount is not configured correctly.';
-    end if;
-    if not (coalesce(sale_cfg->'product_ids','[]'::jsonb) ? prod.id::text) then
-      raise exception 'This product is not included in the Christmas sale.';
-    end if;
-    unit_price:=round(unit_price*(100-sale_pct)/100.0)::bigint;
-  end if;
-  -- CHRISTMAS SALE ADD-ON: END
-  subtotal:=subtotal+unit_price*qty;
-  result_items:=result_items||jsonb_build_array(jsonb_build_object('id',prod.id,'name',prod.name,'size',sz,'color',clr,'qty',qty,'price',unit_price,'sku',prod.sku,'christmas_sale',coalesce(item->>'christmas_sale','false')='true','sale_percent',sale_pct));
  end loop;
  select * into zone from public.shipping_zones where active=true and p_state=any(states) order by created_at desc limit 1;
  if found then shipping:=zone.fee; if zone.free_shipping_threshold is not null and subtotal>=zone.free_shipping_threshold then shipping:=0; end if; end if;
@@ -213,7 +179,6 @@ begin
 end $function$
 ;
 -- CHRISTMAS SALE ADD-ON: END
-
 
 -- CHRISTMAS SALE ADD-ON: START
 -- Restore sale-only inventory through the existing paid-order cancellation workflow.
