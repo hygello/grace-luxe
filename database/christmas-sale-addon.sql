@@ -89,7 +89,7 @@ CREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state
 AS $function$
 declare item jsonb; prod public.products%rowtype; qty integer; sz text; clr text; idx integer; v jsonb; available integer; unit_price bigint; result_items jsonb:='[]'::jsonb; subtotal bigint:=0; total_amount bigint:=0; order_code text; new_order public.orders%rowtype; zone public.shipping_zones%rowtype; promo public.promo_codes%rowtype; shipping bigint:=0; discount bigint:=0; tax bigint:=0; tax_cfg jsonb:='{}'::jsonb; rate numeric:=0;
  -- CHRISTMAS SALE ADD-ON: START
- sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0; sale_row public.christmas_sale_items%rowtype; sale_id uuid; sale_custom boolean:=false;
+ sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0; sale_row public.christmas_sale_items%rowtype; sale_custom boolean:=false;
  -- CHRISTMAS SALE ADD-ON: END
 begin
  if length(trim(coalesce(p_name,'')))<2 or length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g'))<10 or length(trim(coalesce(p_state,'')))=0 or length(trim(coalesce(p_address,'')))<5 or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Please provide valid customer and order details.'; end if;
@@ -138,7 +138,7 @@ begin
     end if;
     sale_pct:=0;
     if coalesce(item->>'christmas_sale','false')='true' then
-      select i,s.id into sale_row,sale_id
+      select coalesce(i.discount_percent,s.discount_percent) into sale_pct
         from public.christmas_sale_items i
         join public.christmas_sales s on s.id=i.sale_id
        where i.product_id=prod.id and i.is_custom=false and i.active=true
@@ -146,7 +146,6 @@ begin
          and now() between s.starts_at and s.ends_at
        order by s.created_at desc limit 1 for update of i;
       if not found then raise exception 'This product is not included in the active Christmas sale.'; end if;
-      sale_pct:=coalesce(sale_row.discount_percent,(select discount_percent from public.christmas_sales where id=sale_id));
       if sale_pct<=0 or sale_pct>=100 then raise exception 'The Christmas sale discount is not configured correctly.'; end if;
       unit_price:=round(unit_price*(100-sale_pct)/100.0)::bigint;
     end if;
