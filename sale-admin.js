@@ -70,7 +70,7 @@ function bind(){
    const cfg={
     enabled,poster_url:poster,eyebrow:$("#xsaleAdminEyebrow").value.trim(),
     description:$("#xsaleAdminDescription").value.trim(),ticker_text:$("#xsaleAdminTicker").value.trim(),
-    start_at:start.toISOString(),end_at:end.toISOString(),discount_percent:discount,product_ids:ids
+    start_at:startRaw?start.toISOString():null,end_at:endRaw?end.toISOString():null,discount_percent:discount,product_ids:ids
    };
    const {error}=await b.db.from("content_blocks").upsert({key:"christmas_sale",title,body:JSON.stringify(cfg),active:enabled,updated_at:new Date().toISOString()});
    if(error)throw error;
