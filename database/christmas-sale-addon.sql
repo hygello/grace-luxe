@@ -144,7 +144,7 @@ begin
        where i.product_id=prod.id and i.is_custom=false and i.active=true
          and s.enabled=true and s.starts_at is not null and s.ends_at is not null
          and now() between s.starts_at and s.ends_at
-       order by s.created_at desc limit 1;
+       order by s.created_at desc limit 1 for update of i;
       if not found then raise exception 'This product is not included in the active Christmas sale.'; end if;
       sale_pct:=coalesce(sale_row.discount_percent,(select discount_percent from public.christmas_sales where id=sale_id));
       if sale_pct<=0 or sale_pct>=100 then raise exception 'The Christmas sale discount is not configured correctly.'; end if;
