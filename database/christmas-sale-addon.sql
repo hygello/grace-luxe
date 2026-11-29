@@ -145,7 +145,7 @@ begin
        where i.product_id=prod.id and i.is_custom=false and i.active=true
          and s.enabled=true and s.starts_at is not null and s.ends_at is not null
          and now() between s.starts_at and s.ends_at
-       order by s.created_at desc limit 1 for update of i;
+       order by s.created_at desc limit 1 for update of i,s;
       if not found then raise exception 'This product is not included in the active Christmas sale.'; end if;
       if sale_pct<=0 or sale_pct>=100 then raise exception 'The Christmas sale discount is not configured correctly.'; end if;
       unit_price:=round(unit_price*(100-sale_pct)/100.0)::bigint;
