@@ -113,6 +113,7 @@ async function load(){
    });
   }
   window.addEventListener("gl:products-ready",renderCards);
+  document.addEventListener("click",e=>{if(e.target.closest("#grid .card")||e.target.closest("#bagbtn")||e.target.closest("#scrim")||e.target.closest(".slide")||e.target.closest("#cadd")||e.target.closest("#cview"))window.__GLSaleProductId=null},true);
   tick();timer=setInterval(tick,1000);
  }catch(e){hide()}
 }
