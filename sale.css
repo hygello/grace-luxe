@@ -1,0 +1,52 @@
+/* CHRISTMAS SALE ADD-ON: START */
+body.xsale-enabled .xsale-ticker{height:36px;display:flex;align-items:center;overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#650812,#a20e1b,#650812);color:#f3d58a;border-bottom:1px solid rgba(243,213,138,.38);font-size:11px;letter-spacing:.17em;text-transform:uppercase;text-decoration:none}
+body.xsale-enabled .xsale-ticker-track{display:flex;flex:none;min-width:max-content;animation:xsale-marquee 34s linear infinite}
+body.xsale-enabled .xsale-ticker-track span{padding:0 22px}
+body.xsale-enabled .xsale-ticker-track span:nth-child(even){opacity:.68}
+body.xsale-enabled .nav a.xsale-navlink{display:inline-flex!important;align-items:center;padding:7px 15px;border-radius:99px;background:linear-gradient(135deg,#f6dc95,#c9a24a);color:#2a0a0d;font-weight:500}
+body.xsale-enabled .nav a.xsale-navlink:hover{color:#2a0a0d;filter:brightness(1.08)}
+body.xsale-enabled .xsale-section{position:relative;margin-top:78px;padding:112px 0 120px;color:#fbeedd;overflow:hidden;background:linear-gradient(180deg,var(--bg) 0%,#480710 13%,#850c18 40%,#760914 68%,#470710 88%,var(--bg) 100%)}
+body.xsale-enabled .xsale-section:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background:radial-gradient(circle,rgba(243,213,138,.5) 0 1.4px,transparent 2.5px) 0 0/110px 110px,radial-gradient(circle,rgba(255,255,255,.28) 0 1px,transparent 2px) 55px 40px/70px 70px}
+body.xsale-enabled .xsale-wrap{position:relative;max-width:1440px;margin:auto;padding:0 32px;display:grid;grid-template-columns:minmax(240px,4fr) minmax(0,8fr);gap:64px;align-items:start}
+body.xsale-enabled .xsale-poster{position:sticky;top:112px}
+body.xsale-enabled .xsale-poster img{width:100%;display:block;max-height:760px;object-fit:contain;border-radius:16px;border:2px solid #e3bf6a;box-shadow:0 0 0 6px rgba(243,213,138,.13),0 30px 70px -10px rgba(0,0,0,.55)}
+body.xsale-enabled .xsale-kick{display:flex;align-items:center;gap:14px;color:#f3d58a;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+body.xsale-enabled .xsale-kick:before{content:"";width:38px;height:1px;background:#f3d58a}
+body.xsale-enabled .xsale-title{font:400 clamp(54px,7.8vw,112px)/.94 var(--serif);letter-spacing:-.035em;margin:18px 0 14px;color:#e3bf6a;text-wrap:balance}
+body.xsale-enabled .xsale-description{font-size:18px;line-height:1.55;color:#e9c9c2;max-width:48ch}
+body.xsale-enabled .xsale-meta{display:flex;flex-wrap:wrap;gap:24px 48px;align-items:center;margin:32px 0 42px;padding:22px 0;border-top:1px solid rgba(243,213,138,.28);border-bottom:1px solid rgba(243,213,138,.28)}
+body.xsale-enabled .xsale-meta-label{font-size:11px;letter-spacing:.15em;text-transform:uppercase;color:#d9a9a2;margin-bottom:8px}
+body.xsale-enabled .xsale-dates{font:400 30px/1.1 var(--serif);color:#f3d58a}
+body.xsale-enabled .xsale-countdown{display:flex;gap:15px}
+body.xsale-enabled .xsale-countdown div{text-align:center;min-width:44px}
+body.xsale-enabled .xsale-countdown b{display:block;font:400 32px/1 var(--serif);font-variant-numeric:tabular-nums;color:#f3d58a}
+body.xsale-enabled .xsale-countdown span{display:block;margin-top:6px;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#d9a9a2}
+body.xsale-enabled .xsale-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 20px}
+body.xsale-enabled .xsale-card{display:block;width:100%;min-width:0;text-align:left;color:#fbeedd}
+body.xsale-enabled .xsale-card:disabled{opacity:.82;cursor:default}
+body.xsale-enabled .xsale-card-media{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:11px;border:1px solid rgba(243,213,138,.42);background:#4b0910}
+body.xsale-enabled .xsale-card-media img,body.xsale-enabled .xsale-card-media video{width:100%;height:100%;object-fit:cover;display:block}
+body.xsale-enabled .xsale-badge{position:absolute;left:10px;top:10px;padding:5px 10px;border-radius:99px;background:linear-gradient(135deg,#f6dc95,#c9a24a);color:#4a0710;font-size:11px;font-weight:600}
+body.xsale-enabled .xsale-card-meta{display:flex;flex-direction:column;gap:5px;padding-top:13px}
+body.xsale-enabled .xsale-card-name{font-size:14px;line-height:1.35}
+body.xsale-enabled .xsale-card-price{font-size:13px;color:#f3d58a;font-variant-numeric:tabular-nums}
+body.xsale-enabled .xsale-was{color:#d9a9a2;text-decoration:line-through;margin-right:8px;font-size:12px}
+body.xsale-enabled .xsale-now{color:#f3d58a;font-weight:600}
+body.xsale-enabled .xsale-coming{color:#e9c9c2;font-size:12px}
+body.xsale-enabled .xsale-empty{grid-column:1/-1;padding:24px 0;color:#f0d5d1}
+body.xsale-enabled .xsale-popup-price{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+body.xsale-enabled .xsale-popup-price del{color:#d9a9a2;font-size:14px}
+body.xsale-enabled .xsale-popup-price strong{color:#b98a2c;font-weight:600}
+@keyframes xsale-marquee{to{transform:translateX(-50%)}}
+@media(max-width:900px){
+ body.xsale-enabled .xsale-section{margin-top:64px;padding:82px 0 88px}
+ body.xsale-enabled .xsale-wrap{grid-template-columns:1fr;gap:34px;padding:0 16px}
+ body.xsale-enabled .xsale-poster{position:static;max-width:420px;width:100%;margin:auto}
+ body.xsale-enabled .xsale-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px}
+ body.xsale-enabled .xsale-title{font-size:clamp(52px,13vw,76px)}
+ body.xsale-enabled .xsale-description{font-size:16px}
+ body.xsale-enabled .xsale-meta{gap:20px 28px;margin:26px 0 32px}
+ body.xsale-enabled .nav a.xsale-navlink{padding:6px 11px;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){body.xsale-enabled .xsale-ticker-track{animation:none}}
+/* CHRISTMAS SALE ADD-ON: END */
