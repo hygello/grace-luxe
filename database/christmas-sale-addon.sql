@@ -36,7 +36,7 @@ create table if not exists public.christmas_sale_items (
     (is_custom = true and product_id is null) or
     (is_custom = false and product_id is not null)
   ),
-  constraint christmas_sale_item_media_check check (jsonb_typeof(media) = 'array' and jsonb_array_length(media) > 0)
+  constraint christmas_sale_item_media_check check (jsonb_typeof(media) = 'array' and (is_custom = false or jsonb_array_length(media) > 0))
 );
 
 create index if not exists christmas_sale_items_sale_active_idx on public.christmas_sale_items(sale_id, active);
