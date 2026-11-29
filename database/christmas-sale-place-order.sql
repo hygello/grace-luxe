@@ -1,0 +1,92 @@
+-- CHRISTMAS SALE ADD-ON: START
+-- Server-side checkout validation for the temporary Christmas campaign.
+-- The public storefront cannot set or override a sale price: this function verifies the active campaign, dates, selected product IDs and discount.
+
+CREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state text, p_address text, p_note text, p_items jsonb, p_promo_code text DEFAULT NULL::text, p_session_id uuid DEFAULT NULL::uuid, p_email text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions'
+AS $function$
+declare item jsonb; prod public.products%rowtype; qty integer; sz text; clr text; idx integer; v jsonb; available integer; unit_price bigint; result_items jsonb:='[]'::jsonb; subtotal bigint:=0; total_amount bigint:=0; order_code text; new_order public.orders%rowtype; zone public.shipping_zones%rowtype; promo public.promo_codes%rowtype; shipping bigint:=0; discount bigint:=0; tax bigint:=0; tax_cfg jsonb:='{}'::jsonb; rate numeric:=0;
+ -- CHRISTMAS SALE ADD-ON: START
+ sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0;
+ -- CHRISTMAS SALE ADD-ON: END
+begin
+ if length(trim(coalesce(p_name,'')))<2 or length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g'))<10 or length(trim(coalesce(p_state,'')))=0 or length(trim(coalesce(p_address,'')))<5 or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Please provide valid customer and order details.'; end if;
+ if nullif(trim(coalesce(p_email,'')),'') is not null and trim(p_email)!~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Please enter a valid email address.'; end if;
+ for item in select value from jsonb_array_elements(p_items) loop
+  qty:=(item->>'qty')::integer; sz:=coalesce(item->>'size',''); clr:=coalesce(item->>'color',''); sale_pct:=0;
+  if qty<1 then raise exception 'Quantity must be at least one.'; end if;
+  select * into prod from public.products where id=(item->>'id')::uuid and active=true for update;
+  if not found then raise exception 'A selected product is no longer available.'; end if;
+  if qty<prod.moq then raise exception 'Minimum order for % is %.',prod.name,prod.moq; end if;
+  unit_price:=coalesce(prod.sale_price,prod.price);
+  if jsonb_typeof(prod.variants)='array' and jsonb_array_length(prod.variants)>0 then
+    v:=null; idx:=null;
+    for idx in 0..jsonb_array_length(prod.variants)-1 loop
+      v:=prod.variants->idx;
+      if coalesce(v->>'size','')=sz and lower(coalesce(v->>'color',''))=lower(clr) then exit; end if;
+      v:=null;
+    end loop;
+    if v is null then raise exception 'The selected size or colour for % is unavailable.',prod.name; end if;
+    available:=coalesce((v->>'stock')::integer,0);
+    if qty>available then raise exception 'Not enough stock for % in size %.',prod.name,sz; end if;
+    if nullif(v->>'price','') is not null then unit_price:=(v->>'price')::bigint; end if;
+    if nullif(v->>'sale_price','') is not null then unit_price:=(v->>'sale_price')::bigint; end if;
+    prod.variants:=jsonb_set(prod.variants,array[idx::text,'stock'],to_jsonb(available-qty),false);
+    update public.products set variants=prod.variants,stock=greatest(0,stock-qty) where id=prod.id;
+  else
+    if qty>prod.stock then raise exception 'Not enough stock for %.',prod.name; end if;
+    update public.products set stock=stock-qty where id=prod.id;
+  end if;
+  -- CHRISTMAS SALE ADD-ON: START
+  if coalesce(item->>'christmas_sale','false')='true' then
+    select body::jsonb into sale_cfg from public.content_blocks where key='christmas_sale' and active=true;
+    if not found or coalesce((sale_cfg->>'enabled')::boolean,false) is not true then
+      raise exception 'The Christmas sale is no longer active. Please refresh your bag.';
+    end if;
+    sale_start:=nullif(sale_cfg->>'start_at','')::timestamptz;
+    sale_end:=nullif(sale_cfg->>'end_at','')::timestamptz;
+    sale_pct:=coalesce((sale_cfg->>'discount_percent')::numeric,0);
+    if sale_start is null or sale_end is null or sale_end<=sale_start or now()<sale_start or now()>sale_end then
+      raise exception 'The Christmas sale period has ended or has not started. Please refresh your bag.';
+    end if;
+    if sale_pct<=0 or sale_pct>=100 then
+      raise exception 'The Christmas sale discount is not configured correctly.';
+    end if;
+    if not (coalesce(sale_cfg->'product_ids','[]'::jsonb) ? prod.id::text) then
+      raise exception 'This product is not included in the Christmas sale.';
+    end if;
+    unit_price:=round(unit_price*(100-sale_pct)/100.0)::bigint;
+  end if;
+  -- CHRISTMAS SALE ADD-ON: END
+  subtotal:=subtotal+unit_price*qty;
+  result_items:=result_items||jsonb_build_array(jsonb_build_object('id',prod.id,'name',prod.name,'size',sz,'color',clr,'qty',qty,'price',unit_price,'sku',prod.sku,'christmas_sale',coalesce(item->>'christmas_sale','false')='true','sale_percent',sale_pct));
+ end loop;
+ select * into zone from public.shipping_zones where active=true and p_state=any(states) order by created_at desc limit 1;
+ if found then shipping:=zone.fee; if zone.free_shipping_threshold is not null and subtotal>=zone.free_shipping_threshold then shipping:=0; end if; end if;
+ if nullif(trim(coalesce(p_promo_code,'')),'') is not null then
+  select * into promo from public.promo_codes where upper(code)=upper(trim(p_promo_code)) and active=true for update;
+  if not found then raise exception 'That promo code is not valid.'; end if;
+  if promo.starts_at is not null and now()<promo.starts_at then raise exception 'That promo code is not active yet.'; end if;
+  if promo.expires_at is not null and now()>promo.expires_at then raise exception 'That promo code has expired.'; end if;
+  if promo.usage_limit is not null and promo.usage_count>=promo.usage_limit then raise exception 'That promo code has reached its usage limit.'; end if;
+  if subtotal<promo.min_order then raise exception 'Your order does not meet the minimum for this promo code.'; end if;
+  if promo.discount_type='percentage' then discount:=least(subtotal,round(subtotal*promo.discount_value/100.0));
+  elsif promo.discount_type='fixed' then discount:=least(subtotal,promo.discount_value);
+  elsif promo.discount_type='free_shipping' then shipping:=0; end if;
+  update public.promo_codes set usage_count=usage_count+1 where id=promo.id;
+ end if;
+ select coalesce(value,'{}'::jsonb) into tax_cfg from public.store_settings where key='tax_rules';
+ if coalesce((tax_cfg->>'enabled')::boolean,false) then rate:=greatest(0,least(30,coalesce((tax_cfg->>'rate')::numeric,0)));tax:=round(greatest(0,subtotal-discount+shipping)*rate/100.0);end if;
+ total_amount:=greatest(0,subtotal-discount+shipping+tax);
+ order_code:='GL-'||upper(substr(encode(extensions.gen_random_bytes(5),'hex'),1,8));
+ insert into public.orders(code,customer_name,customer_email,phone,state,address,note,items,total,status,shipping_fee,discount_amount,promo_code,tax_amount)
+ values(order_code,trim(p_name),nullif(trim(coalesce(p_email,'')),''),trim(p_phone),trim(p_state),trim(p_address),coalesce(p_note,''),result_items,total_amount,'awaiting_payment',shipping,discount,nullif(trim(coalesce(p_promo_code,'')),''),tax) returning * into new_order;
+ if p_session_id is not null then update public.abandoned_carts set customer_name=trim(p_name),phone=trim(p_phone),email=nullif(trim(coalesce(p_email,'')),''),converted_order_id=new_order.id,last_seen_at=now() where session_id=p_session_id; end if;
+ return jsonb_build_object('id',new_order.id,'code',new_order.code,'items',new_order.items,'total',new_order.total,'status',new_order.status,'shipping_fee',shipping,'discount_amount',discount,'tax_amount',tax);
+end $function$
+
+
+-- CHRISTMAS SALE ADD-ON: END
