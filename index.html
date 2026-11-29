@@ -144,7 +144,8 @@ function showPolicy(key){let x=storeContent[key];if(!x)return;$("#sheet").innerH
 async function loadProducts(){if(!db){$("#grid").innerHTML='<p class="empty-state">Store connection is not configured. Add your Supabase project URL and anon key in index.html.</p>';return}let {data,error}=await db.from("products").select("id,name,category,description,price,sale_price,sku,stock,moq,sizes,colors,variants,media,active,featured,low_stock_threshold").eq("active",true).order("featured",{ascending:false});if(error){$("#grid").innerHTML=`<p class="empty-state">We could not load products. ${esc(error.message)}</p>`;return}products=data||[];render();/* CHRISTMAS SALE ADD-ON: START */window.dispatchEvent(new Event("gl:products-ready"));/* CHRISTMAS SALE ADD-ON: END */save();loadStorefrontConfig()}
 loadProducts();
 observeReveals();updateStageColour();
-\n/* CHRISTMAS SALE ADD-ON: START */
+
+/* CHRISTMAS SALE ADD-ON: START */
 window.__GLSaleBridge={
  db:db,
  getProducts:()=>products,
@@ -165,4 +166,6 @@ window.__GLSaleBridge={
   save();bag();return{ok:true};
  }
 };
-/* CHRISTMAS SALE ADD-ON: END */\n</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->\n</body></html>
+/* CHRISTMAS SALE ADD-ON: END */
+</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->
+</body></html>
