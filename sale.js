@@ -74,7 +74,7 @@ function tick(){
  const set=(id,n)=>{const el=section?.querySelector("#"+id);if(el)el.textContent=String(n).padStart(2,"0")};
  set("xsaleDays",days);set("xsaleHours",hours);set("xsaleMinutes",minutes);set("xsaleSeconds",seconds);
  const label=section?.querySelector("#xsaleCountdownLabel");if(label)label.textContent=now<config.startMs?"Sale starts in":"Sale ends in";
- renderCards();
+ const active=live();if(active!==lastLive){lastLive=active;renderCards()}
  resetCartIfNeeded();
 }
 function hide(){
