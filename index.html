@@ -144,4 +144,25 @@ function showPolicy(key){let x=storeContent[key];if(!x)return;$("#sheet").innerH
 async function loadProducts(){if(!db){$("#grid").innerHTML='<p class="empty-state">Store connection is not configured. Add your Supabase project URL and anon key in index.html.</p>';return}let {data,error}=await db.from("products").select("id,name,category,description,price,sale_price,sku,stock,moq,sizes,colors,variants,media,active,featured,low_stock_threshold").eq("active",true).order("featured",{ascending:false});if(error){$("#grid").innerHTML=`<p class="empty-state">We could not load products. ${esc(error.message)}</p>`;return}products=data||[];render();/* CHRISTMAS SALE ADD-ON: START */window.dispatchEvent(new Event("gl:products-ready"));/* CHRISTMAS SALE ADD-ON: END */save();loadStorefrontConfig()}
 loadProducts();
 observeReveals();updateStageColour();
-\n/* CHRISTMAS SALE ADD-ON: START */\nwindow.__GLSaleBridge={\n db:db,\n getProducts:()=>products,\n getProduct:id=>by(id),\n getBasePrice:(p,size,color)=>{const v=variantFor(p,size,color);return Number(v?.sale_price??v?.price??p?.sale_price??p?.price??0)},\n getCart:()=>cart,\n saveCart:()=>save(),\n showBag:()=>bag(),\n isSheetOpen:()=>$("#sheet").classList.contains("on"),\n addSaleItem:(id,size,color,qty,price)=>{\n  const p=by(id);if(!p)return{ok:false,error:"This product is no longer available."};\n  const v=variantFor(p,size,color),available=v?Number(v.stock||0):Number(p.stock||0),min=Number(p.moq||1);\n  if(!size)return{ok:false,error:"Please choose a size."};\n  if(!Number.isInteger(qty)||qty<min||qty>available)return{ok:false,error:"Quantity must be between "+min+" and "+available+"."};\n  const old=cart.find(x=>String(x.id)===String(p.id)&&String(x.s)===String(size)&&(x.c||"")===color&&!!x.christmas_sale);\n  if(old){if(old.q+qty>available)return{ok:false,error:"There is not enough stock for that quantity."};old.q+=qty;old.price=price;}\n  else cart.push({id:p.id,s:size,c:color,q:qty,price:price,christmas_sale:true});\n  save();bag();return{ok:true};\n }\n};\n/* CHRISTMAS SALE ADD-ON: END */\n</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->\n</body></html>
+\n/* CHRISTMAS SALE ADD-ON: START */
+window.__GLSaleBridge={
+ db:db,
+ getProducts:()=>products,
+ getProduct:id=>by(id),
+ getBasePrice:(p,size,color)=>{const v=variantFor(p,size,color);return Number(v?.sale_price??v?.price??p?.sale_price??p?.price??0)},
+ getCart:()=>cart,
+ saveCart:()=>save(),
+ showBag:()=>bag(),
+ isSheetOpen:()=>$("#sheet").classList.contains("on"),
+ addSaleItem:(id,size,color,qty,price)=>{
+  const p=by(id);if(!p)return{ok:false,error:"This product is no longer available."};
+  const v=variantFor(p,size,color),available=v?Number(v.stock||0):Number(p.stock||0),min=Number(p.moq||1);
+  if(!size)return{ok:false,error:"Please choose a size."};
+  if(!Number.isInteger(qty)||qty<min||qty>available)return{ok:false,error:"Quantity must be between "+min+" and "+available+"."};
+  const old=cart.find(x=>String(x.id)===String(p.id)&&String(x.s)===String(size)&&(x.c||"")===color&&!!x.christmas_sale);
+  if(old){if(old.q+qty>available)return{ok:false,error:"There is not enough stock for that quantity."};old.q+=qty;old.price=price;}
+  else cart.push({id:p.id,s:size,c:color,q:qty,price:price,christmas_sale:true});
+  save();bag();return{ok:true};
+ }
+};
+/* CHRISTMAS SALE ADD-ON: END */\n</script><!-- CHRISTMAS SALE ADD-ON: START --><script src="sale.js"></script><!-- CHRISTMAS SALE ADD-ON: END -->\n</body></html>
