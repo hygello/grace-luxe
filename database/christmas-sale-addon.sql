@@ -213,3 +213,45 @@ begin
 end $function$
 ;
 -- CHRISTMAS SALE ADD-ON: END
+
+
+-- CHRISTMAS SALE ADD-ON: START
+-- Restore sale-only inventory through the existing paid-order cancellation workflow.
+CREATE OR REPLACE FUNCTION public.admin_cancel_paid_order(p_id uuid, p_reason text, p_amount bigint)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare o public.orders%rowtype; it jsonb; idx integer; v jsonb; arr jsonb;
+begin
+ if auth.uid() is null or not private.can_admin('orders') then raise exception 'Not authorised'; end if;
+ select * into o from public.orders where id=p_id for update;
+ if not found then raise exception 'Order not found'; end if;
+ if o.status<>'paid' then raise exception 'Only paid orders can use this cancellation flow.'; end if;
+ if o.fulfillment_status in ('shipped','delivered') then raise exception 'This order has shipped. Use the return/refund workflow instead.'; end if;
+ for it in select value from jsonb_array_elements(o.items) loop
+  if coalesce(it->>'christmas_sale_custom','false')='true' then
+   update public.christmas_sale_items set stock=stock+(it->>'qty')::integer,updated_at=now()
+    where id=(it->>'id')::uuid and is_custom=true;
+   continue;
+  end if;
+  select variants into arr from public.products where id=(it->>'id')::uuid for update;
+  if arr is not null and jsonb_typeof(arr)='array' and jsonb_array_length(arr)>0 then
+   for idx in 0..jsonb_array_length(arr)-1 loop
+    v:=arr->idx;
+    if coalesce(v->>'size','')=coalesce(it->>'size','') and lower(coalesce(v->>'color',''))=lower(coalesce(it->>'color','')) then
+      arr:=jsonb_set(arr,array[idx::text,'stock'],to_jsonb(coalesce((v->>'stock')::integer,0)+(it->>'qty')::integer),false);exit;
+    end if;
+   end loop;
+   update public.products set variants=arr,stock=stock+(it->>'qty')::integer where id=(it->>'id')::uuid;
+  else
+   update public.products set stock=stock+(it->>'qty')::integer where id=(it->>'id')::uuid;
+  end if;
+ end loop;
+ update public.orders set status='cancelled',refund_status='requested',refund_amount=greatest(0,p_amount) where id=p_id;
+ insert into public.order_returns(order_id,kind,status,reason,amount) values(p_id,'refund','requested',coalesce(p_reason,''),greatest(0,p_amount));
+ return true;
+end $function$
+;
+-- CHRISTMAS SALE ADD-ON: END
