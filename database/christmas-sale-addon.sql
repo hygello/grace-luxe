@@ -23,7 +23,7 @@ create table if not exists public.christmas_sale_items (
   name text not null,
   category text not null default 'Christmas Sale',
   description text not null default '',
-  price bigint not null check (price > 0),
+  price bigint not null check (price > 0),\n  stock integer not null default 0 check (stock >= 0),
   custom_sale_price bigint check (custom_sale_price is null or custom_sale_price > 0),
   discount_percent numeric(5,2) check (discount_percent is null or discount_percent between 1 and 90),
   sizes text[] not null default '{}',
