@@ -4,7 +4,7 @@
 const SALE_ENABLED=true;
 const KEY="christmas_sale";
 const bridge=()=>window.__GLSaleBridge;
-let config=null,productIds=[],timer=null,section=null,ticker=null,navLink=null;
+let config=null,productIds=[],timer=null,section=null,ticker=null,navLink=null,lastLive=null;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=n=>"₦"+Number(n||0).toLocaleString("en-NG");
 const dateLabel=d=>new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric"}).format(d);
