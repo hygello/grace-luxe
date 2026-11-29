@@ -1,10 +1,17 @@
--- CHRISTMAS SALE ADD-ON: START\n-- Server-side checkout validation for the temporary Christmas campaign.\n-- The public storefront cannot set or override a sale price: this function verifies the active campaign, dates, selected product IDs and discount.\n\nCREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state text, p_address text, p_note text, p_items jsonb, p_promo_code text DEFAULT NULL::text, p_session_id uuid DEFAULT NULL::uuid, p_email text DEFAULT NULL::text)
+-- CHRISTMAS SALE ADD-ON: START
+-- Server-side checkout validation for the temporary Christmas campaign.
+-- The public storefront cannot set or override a sale price: this function verifies the active campaign, dates, selected product IDs and discount.
+
+CREATE OR REPLACE FUNCTION public.place_order(p_name text, p_phone text, p_state text, p_address text, p_note text, p_items jsonb, p_promo_code text DEFAULT NULL::text, p_session_id uuid DEFAULT NULL::uuid, p_email text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions'
 AS $function$
-declare item jsonb; prod public.products%rowtype; qty integer; sz text; clr text; idx integer; v jsonb; available integer; unit_price bigint; result_items jsonb:='[]'::jsonb; subtotal bigint:=0; total_amount bigint:=0; order_code text; new_order public.orders%rowtype; zone public.shipping_zones%rowtype; promo public.promo_codes%rowtype; shipping bigint:=0; discount bigint:=0; tax bigint:=0; tax_cfg jsonb:='{}'::jsonb; rate numeric:=0; sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0;
+declare item jsonb; prod public.products%rowtype; qty integer; sz text; clr text; idx integer; v jsonb; available integer; unit_price bigint; result_items jsonb:='[]'::jsonb; subtotal bigint:=0; total_amount bigint:=0; order_code text; new_order public.orders%rowtype; zone public.shipping_zones%rowtype; promo public.promo_codes%rowtype; shipping bigint:=0; discount bigint:=0; tax bigint:=0; tax_cfg jsonb:='{}'::jsonb; rate numeric:=0;
+ -- CHRISTMAS SALE ADD-ON: START
+ sale_cfg jsonb:='{}'::jsonb; sale_start timestamptz; sale_end timestamptz; sale_pct numeric:=0;
+ -- CHRISTMAS SALE ADD-ON: END
 begin
  if length(trim(coalesce(p_name,'')))<2 or length(regexp_replace(coalesce(p_phone,''),'[^0-9]','','g'))<10 or length(trim(coalesce(p_state,'')))=0 or length(trim(coalesce(p_address,'')))<5 or jsonb_typeof(p_items)<>'array' or jsonb_array_length(p_items)=0 then raise exception 'Please provide valid customer and order details.'; end if;
  if nullif(trim(coalesce(p_email,'')),'') is not null and trim(p_email)!~* '^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$' then raise exception 'Please enter a valid email address.'; end if;
@@ -33,6 +40,7 @@ begin
     if qty>prod.stock then raise exception 'Not enough stock for %.',prod.name; end if;
     update public.products set stock=stock-qty where id=prod.id;
   end if;
+  -- CHRISTMAS SALE ADD-ON: START
   if coalesce(item->>'christmas_sale','false')='true' then
     select body::jsonb into sale_cfg from public.content_blocks where key='christmas_sale' and active=true;
     if not found or coalesce((sale_cfg->>'enabled')::boolean,false) is not true then
@@ -52,6 +60,7 @@ begin
     end if;
     unit_price:=round(unit_price*(100-sale_pct)/100.0)::bigint;
   end if;
+  -- CHRISTMAS SALE ADD-ON: END
   subtotal:=subtotal+unit_price*qty;
   result_items:=result_items||jsonb_build_array(jsonb_build_object('id',prod.id,'name',prod.name,'size',sz,'color',clr,'qty',qty,'price',unit_price,'sku',prod.sku,'christmas_sale',coalesce(item->>'christmas_sale','false')='true','sale_percent',sale_pct));
  end loop;
@@ -78,4 +87,6 @@ begin
  if p_session_id is not null then update public.abandoned_carts set customer_name=trim(p_name),phone=trim(p_phone),email=nullif(trim(coalesce(p_email,'')),''),converted_order_id=new_order.id,last_seen_at=now() where session_id=p_session_id; end if;
  return jsonb_build_object('id',new_order.id,'code',new_order.code,'items',new_order.items,'total',new_order.total,'status',new_order.status,'shipping_fee',shipping,'discount_amount',discount,'tax_amount',tax);
 end $function$
-\n\n-- CHRISTMAS SALE ADD-ON: END\n
+
+
+-- CHRISTMAS SALE ADD-ON: END
